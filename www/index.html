@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Devil's Duo</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <canvas id="game"></canvas>
+
+    <!-- MAIN MENU -->
+    <div id="menu" class="overlay">
+        <h1>DEVIL'S DUO</h1>
+        <div class="subtitle">A 2-Player Co-op Troll Platformer</div>
+        <button class="btn" id="playBtn">PLAY</button>
+        <div class="hint">
+            <b style="color:#ff7b00">P1 (orange)</b>: Left side / WASD &nbsp;•&nbsp;
+            <b style="color:#a000ff">P2 (purple)</b>: Right side / Arrow Keys<br><br>
+            Both players must reach the green door together. Trust nothing.
+        </div>
+    </div>
+
+    <!-- LEVEL SELECT -->
+    <div id="levelSelect" class="overlay hidden">
+        <h1 style="font-size:clamp(26px,7vw,48px)">SELECT LEVEL</h1>
+        <div class="levels-grid" id="levelsGrid"></div>
+        <button class="btn small" id="backToMenu">← MENU</button>
+    </div>
+
+    <!-- LEVEL COMPLETE -->
+    <div id="levelComplete" class="overlay hidden">
+        <div class="big-emoji">🎉</div>
+        <h1 style="font-size:clamp(28px,8vw,56px)">LEVEL CLEAR</h1>
+        <div class="stat-line">💀 Deaths: <span id="lcDeaths">0</span></div>
+        <div class="stat-line">⏱ Time: <span id="lcTime">0s</span></div>
+        <div class="row">
+            <button class="btn" id="nextLevelBtn">NEXT →</button>
+            <button class="btn small" id="lcLevelSelect">LEVELS</button>
+        </div>
+    </div>
+
+    <!-- GAME COMPLETE -->
+    <div id="gameComplete" class="overlay hidden">
+        <div class="big-emoji">👑</div>
+        <h1>YOU SURVIVED</h1>
+        <div class="subtitle">You beat all 12 levels of torment!</div>
+        <div class="stat-line">💀 Total Deaths: <span id="gcDeaths">0</span></div>
+        <button class="btn" id="gcMenu">MENU</button>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,23 @@
+{
+    "name": "devils-duo",
+    "version": "1.0.0",
+    "description": "Devil's Duo - a 2-player co-op troll platformer",
+    "private": true,
+    "scripts": {
+        "sync": "cap sync android",
+        "open:android": "cap open android",
+        "build:apk": "cd android && gradlew.bat assembleRelease",
+        "build:aab": "cd android && gradlew.bat bundleRelease"
+    },
+    "author": "",
+    "license": "UNLICENSED",
+    "dependencies": {
+        "@capacitor/android": "^8.4.0",
+        "@capacitor/cli": "^8.4.0",
+        "@capacitor/core": "^8.4.0"
+    },
+    "devDependencies": {
+        "@capacitor/assets": "^3.0.5",
+        "sharp": "^0.34.5"
+    }
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Adaptive icon foreground: keep content within central safe zone (~660px) -->
+  <g transform="translate(512,506)">
+    <!-- red warning spikes along the bottom (troll trap motif) -->
+    <g fill="#e23b3b">
+      <path d="M-250,250 l40,-66 l40,66 Z"/>
+      <path d="M-170,250 l40,-66 l40,66 Z"/>
+      <path d="M-90,250 l40,-66 l40,66 Z"/>
+      <path d="M-10,250 l40,-66 l40,66 Z"/>
+      <path d="M70,250 l40,-66 l40,66 Z"/>
+      <path d="M150,250 l40,-66 l40,66 Z"/>
+    </g>
+
+    <!-- Orange devil (left, tilted) -->
+    <g transform="translate(-118,-30) rotate(-9)">
+      <!-- tail -->
+      <path d="M70,150 q70,30 60,95 q-6,-46 -50,-58" fill="#ff7a18"/>
+      <!-- horns -->
+      <path d="M-92,-150 q-26,-66 14,-104 q-4,58 30,84 Z" fill="#ff7a18"/>
+      <path d="M92,-150 q26,-66 -14,-104 q4,58 -30,84 Z" fill="#ff7a18"/>
+      <!-- body -->
+      <rect x="-104" y="-150" width="208" height="266" rx="48" fill="#ff7a18"/>
+      <rect x="-86" y="-130" width="172" height="66" rx="28" fill="#ffffff" opacity="0.20"/>
+      <!-- eyes -->
+      <circle cx="-42" cy="-44" r="27" fill="#ffffff"/>
+      <circle cx="42" cy="-44" r="27" fill="#ffffff"/>
+      <circle cx="-34" cy="-40" r="12.5" fill="#14141a"/>
+      <circle cx="50" cy="-40" r="12.5" fill="#14141a"/>
+      <!-- mischief grin -->
+      <path d="M-50,42 q50,46 100,0" stroke="#14141a" stroke-width="15" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- Purple devil (right, tilted) -->
+    <g transform="translate(118,-30) rotate(9)">
+      <path d="M-70,150 q-70,30 -60,95 q6,-46 50,-58" fill="#a64bff"/>
+      <path d="M-92,-150 q-26,-66 14,-104 q-4,58 30,84 Z" fill="#a64bff"/>
+      <path d="M92,-150 q26,-66 -14,-104 q4,58 -30,84 Z" fill="#a64bff"/>
+      <rect x="-104" y="-150" width="208" height="266" rx="48" fill="#a64bff"/>
+      <rect x="-86" y="-130" width="172" height="66" rx="28" fill="#ffffff" opacity="0.20"/>
+      <circle cx="-42" cy="-44" r="27" fill="#ffffff"/>
+      <circle cx="42" cy="-44" r="27" fill="#ffffff"/>
+      <circle cx="-50" cy="-40" r="12.5" fill="#14141a"/>
+      <circle cx="34" cy="-40" r="12.5" fill="#14141a"/>
+      <path d="M-50,42 q50,46 100,0" stroke="#14141a" stroke-width="15" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Devil\'s Duo</string>
+    <string name="title_activity_main">Devil\'s Duo</string>
+    <string name="package_name">com.byteme.devilgang</string>
+    <string name="custom_url_scheme">com.byteme.devilgang</string>
+</resources>

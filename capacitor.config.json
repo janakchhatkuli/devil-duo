@@ -1,0 +1,8 @@
+{
+    "appId": "com.byteme.devilgang",
+    "appName": "Devil's Duo",
+    "webDir": "www",
+    "android": {
+        "backgroundColor": "#000000"
+    }
+}
