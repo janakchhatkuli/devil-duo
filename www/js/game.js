@@ -28,10 +28,8 @@ export function startLevel(idx) {
     if (level.boxes) for (const b of level.boxes) { b.w = 44; b.h = 44; b.vx = 0; b.vy = 0; b.onGround = false; }
 
     G.level = level;
-    G.players = [
-        makePlayer(1, level.startPositions.p1),
-        makePlayer(2, level.startPositions.p2),
-    ];
+    G.players = [makePlayer(1, level.startPositions.p1)];
+    if (G.mode === 'coop') G.players.push(makePlayer(2, level.startPositions.p2));
     G.levelDeaths = 0;
     G.levelStartTime = performance.now();
     G.deathFlash = 0;
@@ -88,10 +86,10 @@ export function update(dt) {
         if (checkPlayerDeath(p)) triggerDeath(p);
     }
 
-    // Win check: both players inside the door
+    // Win check: all active players inside the door
     const e = level.exits;
     const inDoor = pl => rectsOverlap(pl, e) && !pl.dead;
-    if (inDoor(G.players[0]) && inDoor(G.players[1])) {
+    if (G.players.length > 0 && G.players.every(inDoor)) {
         G.winHoldTime += dt;
         if (G.winHoldTime > 0.15) winLevel();
     } else {

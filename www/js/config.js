@@ -33,10 +33,5 @@ export const COL = {
     box: '#caa46a',         // pushable box
 };
 
-// Virtual joystick tuning
-export const JOY_RADIUS = 84;
-export const JOY_DEAD = 8;
-export const JOY_JUMP_THRESHOLD = 22;
-
 // Persistence
 export const SAVE_KEY = 'devilsduo_progress_v1';

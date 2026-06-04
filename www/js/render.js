@@ -1,16 +1,16 @@
 // render.js - all canvas drawing (Level Devil flat aesthetic)
 
-import { WORLD_W, WORLD_H, JOY_RADIUS, COL } from './config.js';
+import { WORLD_W, WORLD_H, COL } from './config.js';
 import { canvas, ctx } from './dom.js';
-import { view } from './view.js';
 import { G } from './state.js';
-import { joys } from './input.js';
+import { getTouchLayout, touchButtons } from './input.js';
 
 // Muted flat room colors, one per level (cycles if more levels).
 const ROOM_TINTS = [
     '#d9cdb6', '#cdb6c4', '#b6c6cd', '#c4cdb6', '#cdbdb6', '#b6cdc7',
     '#c7b6cd', '#cdc7b6', '#b9b6cd', '#cdb6b9', '#b6cdb9', '#bcb6b6',
 ];
+const CONTROL_STRIP = 76;
 
 function roundRect(x, y, w, h, r) {
     const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
@@ -23,6 +23,11 @@ function roundRect(x, y, w, h, r) {
     ctx.closePath();
 }
 
+function clamp(value, min, max) {
+    if (min > max) return (min + max) / 2;
+    return Math.max(min, Math.min(max, value));
+}
+
 export function render() {
     // Clear full canvas (including letterbox) to black frame.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -31,10 +36,75 @@ export function render() {
 
     if (G.state === 'menu' || G.state === 'levelselect') return;
 
-    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
-
     const level = G.level;
     if (!level) return;
+
+    const halfScreen = canvas.height / 2;
+    const coOpGameH = Math.max(120, halfScreen - CONTROL_STRIP);
+    const viewports = G.mode === 'coop'
+        ? [makeViewport(CONTROL_STRIP, coOpGameH, 2), makeViewport(halfScreen, coOpGameH, 1)]
+        : [makeViewport(0, canvas.height, 1)];
+
+    for (const viewport of viewports) drawViewport(viewport, level);
+
+    // HUD + overlays in screen space
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const viewport of viewports) drawHUD(viewport);
+
+    if (G.mode === 'coop') drawSplitLine();
+
+    if (G.deathFlash > 0) {
+        const a = 0.5 + 0.4 * Math.sin(G.deathFlash * 30);
+        ctx.fillStyle = `rgba(226,59,59,${Math.max(0, a * 0.45)})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    if (G.state === 'playing') drawTouchControls();
+}
+
+function makeViewport(y, h, playerNum) {
+    const split = G.mode === 'coop';
+    const scale = split ? Math.max(canvas.width / WORLD_W, h / WORLD_H) : Math.min(canvas.width / WORLD_W, h / WORLD_H);
+    const target = G.players.find(p => p.num === playerNum);
+    const halfWorldW = canvas.width / (2 * scale);
+    const halfWorldH = h / (2 * scale);
+    const cameraX = split && target ? clamp(target.x + target.w / 2, halfWorldW, WORLD_W - halfWorldW) : WORLD_W / 2;
+    const cameraY = split && target ? clamp(target.y + target.h / 2, halfWorldH, WORLD_H - halfWorldH) : WORLD_H / 2;
+    return {
+        playerNum,
+        x: 0,
+        y,
+        w: canvas.width,
+        h,
+        scale,
+        cameraX,
+        cameraY,
+        ox: canvas.width / 2 - cameraX * scale,
+        oy: y + h / 2 - cameraY * scale,
+        hudX: 18,
+        hudY: y + 18,
+        rotated: G.mode === 'coop' && playerNum === 2,
+    };
+}
+
+function drawViewport(viewport, level) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(viewport.x, viewport.y, viewport.w, viewport.h);
+    ctx.clip();
+
+    if (viewport.rotated) {
+        ctx.setTransform(
+            -viewport.scale,
+            0,
+            0,
+            -viewport.scale,
+            viewport.x + viewport.w / 2 + viewport.cameraX * viewport.scale,
+            viewport.y + viewport.h / 2 + viewport.cameraY * viewport.scale
+        );
+    } else {
+        ctx.setTransform(viewport.scale, 0, 0, viewport.scale, viewport.ox, viewport.oy);
+    }
 
     drawRoom();
     drawZones(level);
@@ -46,17 +116,7 @@ export function render() {
     for (const p of G.players) drawPlayer(p);
     drawVignette();
 
-    // HUD + overlays in screen space
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    drawHUD();
-
-    if (G.deathFlash > 0) {
-        const a = 0.5 + 0.4 * Math.sin(G.deathFlash * 30);
-        ctx.fillStyle = `rgba(226,59,59,${Math.max(0, a * 0.45)})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    drawJoysticks();
+    ctx.restore();
 }
 
 function drawRoom() {
@@ -70,13 +130,7 @@ function drawRoom() {
 }
 
 function drawVignette() {
-    const g = ctx.createRadialGradient(
-        WORLD_W / 2, WORLD_H / 2, WORLD_H * 0.35,
-        WORLD_W / 2, WORLD_H / 2, WORLD_H * 0.85
-    );
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,0.28)');
-    ctx.fillStyle = g;
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
     roundRect(0, 0, WORLD_W, WORLD_H, 26); ctx.fill();
 }
 
@@ -165,10 +219,7 @@ function drawSpikes(x, y, w, h, flash) {
 function drawHazard(h, level) {
     if (h.level >= WORLD_H) return;
     const isLava = h.type === 'rising_lava';
-    const grd = ctx.createLinearGradient(0, h.level, 0, WORLD_H);
-    if (isLava) { grd.addColorStop(0, '#ff6a2b'); grd.addColorStop(1, '#a81a08'); }
-    else { grd.addColorStop(0, '#3a3a44'); grd.addColorStop(1, '#16161d'); }
-    ctx.fillStyle = grd;
+    ctx.fillStyle = isLava ? '#c93a16' : '#222229';
     ctx.fillRect(0, h.level, WORLD_W, WORLD_H - h.level);
     ctx.fillStyle = isLava ? '#ffb43a' : '#5a5a66';
     const t2 = level.elapsed * 6;
@@ -243,45 +294,101 @@ function drawPlayer(p) {
     ctx.fill();
 }
 
-function drawHUD() {
-    const s = view.scale;
+function drawHUD(viewport) {
+    if (viewport.rotated) {
+        const cx = viewport.x + viewport.w / 2;
+        const cy = viewport.y + viewport.h / 2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(Math.PI);
+        ctx.translate(-cx, -cy);
+        drawHUDContent(viewport);
+        ctx.restore();
+        return;
+    }
+    drawHUDContent(viewport);
+}
+
+function drawHUDContent(viewport) {
+    const s = viewport.scale;
     ctx.textAlign = 'left';
     ctx.font = `900 ${Math.round(26 * s)}px sans-serif`;
     ctx.fillStyle = '#fff';
-    ctx.fillText(`LV ${G.currentLevel + 1}`, view.ox + 18 * s, view.oy + 38 * s);
+    ctx.fillText(`LV ${G.currentLevel + 1}`, viewport.hudX, viewport.hudY + 20 * s);
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.font = `${Math.round(15 * s)}px sans-serif`;
-    ctx.fillText(G.level.name || '', view.ox + 18 * s, view.oy + 60 * s);
+    const modeLabel = G.mode === 'coop' ? `P${viewport.playerNum}  ` : '';
+    ctx.fillText(`${modeLabel}${G.level.name || ''}`, viewport.hudX, viewport.hudY + 42 * s);
 
     ctx.textAlign = 'center';
     ctx.font = `900 ${Math.round(28 * s)}px sans-serif`;
     ctx.fillStyle = '#fff';
-    ctx.fillText(`\uD83D\uDC80 ${G.levelDeaths}`, canvas.width / 2, view.oy + 40 * s);
+    ctx.fillText(`\uD83D\uDC80 ${G.levelDeaths}`, viewport.x + viewport.w / 2, viewport.hudY + 24 * s);
 
     const t = (performance.now() - G.levelStartTime) / 1000;
     ctx.textAlign = 'right';
     ctx.font = `900 ${Math.round(20 * s)}px sans-serif`;
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.fillText(`${t.toFixed(1)}s`, canvas.width - view.ox - 18 * s, view.oy + 36 * s);
+    ctx.fillText(`${t.toFixed(1)}s`, viewport.x + viewport.w - 18, viewport.hudY + 18 * s);
 }
 
-function drawJoysticks() {
-    for (const num of [1, 2]) {
-        const j = joys[num];
-        if (!j.active) continue;
-        const color = num === 1 ? 'rgba(255,122,24,' : 'rgba(166,75,255,';
-        ctx.beginPath();
-        ctx.arc(j.baseX, j.baseY, JOY_RADIUS, 0, Math.PI * 2);
-        ctx.strokeStyle = color + '0.45)'; ctx.lineWidth = 4; ctx.stroke();
-        ctx.fillStyle = color + '0.10)'; ctx.fill();
-        let kx = j.curX, ky = j.curY;
-        const d = Math.hypot(kx - j.baseX, ky - j.baseY);
-        if (d > JOY_RADIUS) {
-            kx = j.baseX + (kx - j.baseX) / d * JOY_RADIUS;
-            ky = j.baseY + (ky - j.baseY) / d * JOY_RADIUS;
-        }
-        ctx.beginPath();
-        ctx.arc(kx, ky, 28, 0, Math.PI * 2);
-        ctx.fillStyle = color + '0.85)'; ctx.fill();
+function drawSplitLine() {
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(0, canvas.height / 2 - 2, canvas.width, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.fillRect(0, 0, canvas.width, CONTROL_STRIP);
+    ctx.fillRect(0, canvas.height - CONTROL_STRIP, canvas.width, CONTROL_STRIP);
+}
+
+function drawTouchControls() {
+    const players = G.mode === 'coop' ? [1, 2] : [1];
+    for (const num of players) {
+        const layout = getTouchLayout(num);
+        drawTouchButton(layout.left, touchButtons[num].left, num);
+        drawTouchButton(layout.right, touchButtons[num].right, num);
+        drawTouchButton(layout.jump, touchButtons[num].jump, num);
     }
 }
+
+function drawTouchButton(button, pressed, playerNum) {
+    const color = playerNum === 1 ? '255,122,24' : '166,75,255';
+    const angle = iconAngle(button.icon) + (G.mode === 'coop' && playerNum === 2 ? Math.PI : 0);
+    ctx.save();
+    ctx.translate(button.x, button.y);
+    ctx.rotate(angle);
+
+    pentagonPath(0, 0, button.r);
+    ctx.fillStyle = `rgba(${color},${pressed ? 0.42 : 0.16})`;
+    ctx.fill();
+    ctx.strokeStyle = `rgba(${color},${pressed ? 0.95 : 0.58})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(${color},${pressed ? 0.22 : 0.08})`;
+    pentagonPath(0, button.r * 0.08, button.r * 0.72);
+    ctx.fill();
+    ctx.restore();
+}
+
+function iconAngle(icon) {
+    if (icon === 'left') return -Math.PI / 2;
+    if (icon === 'right') return Math.PI / 2;
+    return 0;
+}
+
+function pentagonPath(x, y, r) {
+    const tipY = y - r * 0.98;
+    const shoulderY = y - r * 0.34;
+    const hipY = y + r * 0.58;
+    const baseY = y + r * 0.84;
+    ctx.beginPath();
+    ctx.moveTo(x, tipY);
+    ctx.quadraticCurveTo(x + r * 0.34, y - r * 0.78, x + r * 0.88, shoulderY);
+    ctx.quadraticCurveTo(x + r * 0.82, y + r * 0.22, x + r * 0.48, hipY);
+    ctx.quadraticCurveTo(x + r * 0.28, baseY, x, baseY);
+    ctx.quadraticCurveTo(x - r * 0.28, baseY, x - r * 0.48, hipY);
+    ctx.quadraticCurveTo(x - r * 0.82, y + r * 0.22, x - r * 0.88, shoulderY);
+    ctx.quadraticCurveTo(x - r * 0.34, y - r * 0.78, x, tipY);
+    ctx.closePath();
+}
+

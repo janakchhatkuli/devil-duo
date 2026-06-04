@@ -2,7 +2,8 @@
 
 // Central game state object, mutated by the rest of the modules.
 export const G = {
-    state: 'menu',       // menu | levelselect | playing | levelcomplete | gamecomplete
+    state: 'menu',       // menu | levelselect | playing | paused | levelcomplete | gamecomplete
+    mode: 'single',      // single | coop
     currentLevel: 0,
     level: null,         // active runtime level (deep copy of a LEVELS entry)
     players: [],

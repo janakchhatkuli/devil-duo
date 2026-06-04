@@ -59,6 +59,7 @@ export function updatePlayer(p, dt) {
     p.y += p.vy * dt;
     p.onGround = false;
     resolveVertical(p);
+    resolveBoxVertical(p);
 
     // Box pushing (horizontal)
     if (G.level.boxes) {
@@ -72,6 +73,21 @@ export function updatePlayer(p, dt) {
                     p.x = b.x + b.w;
                 }
             }
+        }
+    }
+}
+
+function resolveBoxVertical(p) {
+    if (!G.level.boxes) return;
+    for (const box of G.level.boxes) {
+        if (!rectsOverlap(p, box)) continue;
+        if (p.vy > 0) {
+            p.y = box.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+        } else if (p.vy < 0) {
+            p.y = box.y + box.h;
+            p.vy = 0;
         }
     }
 }
